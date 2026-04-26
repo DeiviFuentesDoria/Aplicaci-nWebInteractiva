@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlameCore — Sistema de Costos de Producción</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --fire: #FF4500;
+  --ember: #FF6B00;
+  --amber: #FFB300;
+  --gold: #FFC947;
+  --char: #0D0D0D;
+  --ash: #1A1A1A;
+  --smoke: #242424;
+  --soot: #2E2E2E;
+  --slate: #3A3A3A;
+  --gray: #6B6B6B;
+  --mist: #9A9A9A;
+  --fog: #C4C4C4;
+  --white: #F5F0EB;
+  --green: #22C55E;
+  --red: #EF4444;
+  --blue: #3B82F6;
+  --purple: #A855F7;
+  --teal: #14B8A6;
+  --sidebar-w: 260px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--char);
+  color: var(--white);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--ash); }
+::-webkit-scrollbar-thumb { background: var(--slate); border-radius: 2px; }
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--ash);
+  border-right: 1px solid var(--soot);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--fire), var(--amber));
+}
+
+.logo-area {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--soot);
+}
+
+.logo-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--fire), var(--amber));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--white);
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: var(--gray);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.company-badge {
+  margin-top: 12px;
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.company-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.company-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fog);
+}
+
+.company-role {
+  font-size: 10px;
+  color: var(--gray);
+}
+
+/* NAV */
+.nav-section {
+  padding: 8px 12px 4px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+  font-weight: 600;
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: var(--mist);
+  font-size: 13px;
+  font-weight: 500;
+  position: relative;
+  margin-bottom: 1px;
+  user-select: none;
+}
+
+.nav-item:hover {
+  background: var(--smoke);
+  color: var(--white);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(255,69,0,0.2), rgba(255,107,0,0.1));
+  color: var(--ember);
+  border: 1px solid rgba(255,107,0,0.2);
+}
+
+.nav-item.active .nav-icon { color: var(--ember); }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--fire);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.nav-badge.green { background: var(--green); }
+.nav-badge.amber { background: var(--amber); color: var(--char); }
+
+/* SIDEBAR BOTTOM */
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--soot);
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--smoke);
+}
+
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--fire), var(--amber));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.user-name { font-size: 12px; font-weight: 600; }
+.user-title { font-size: 10px; color: var(--gray); }
+
+/* MAIN */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* TOPBAR */
+.topbar {
+  height: 60px;
+  background: var(--ash);
+  border-bottom: 1px solid var(--soot);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.topbar-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--white);
+}
+
+.topbar-breadcrumb {
+  font-size: 12px;
+  color: var(--gray);
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 1px solid var(--soot);
+  background: var(--smoke);
+  color: var(--mist);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+}
+
+.topbar-btn:hover { border-color: var(--ember); color: var(--ember); }
+
+.btn-fire {
+  background: linear-gradient(135deg, var(--fire), var(--ember));
+  border-color: transparent;
+  color: white;
+}
+.btn-fire:hover { opacity: 0.9; color: white; }
+
+.topbar-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--gray);
+}
+
+.alert-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--fire);
+  animation: pulse 1.5s infinite;
+}
+
+/* CONTENT */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: none;
+}
+
+.content.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--ash);
+  border: 1px solid var(--soot);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  color: var(--white);
+}
+
+.card-action {
+  font-size: 11px;
+  color: var(--ember);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.mb16 { margin-bottom: 16px; }
+.mb24 { margin-bottom: 24px; }
+
+/* KPI CARDS */
+.kpi-card {
+  background: var(--ash);
+  border: 1px solid var(--soot);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: border-color 0.2s;
+}
+
+.kpi-card:hover { border-color: var(--ember); }
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.kpi-fire::after { background: linear-gradient(90deg, var(--fire), transparent); }
+.kpi-green::after { background: linear-gradient(90deg, var(--green), transparent); }
+.kpi-amber::after { background: linear-gradient(90deg, var(--amber), transparent); }
+.kpi-blue::after { background: linear-gradient(90deg, var(--blue), transparent); }
+.kpi-purple::after { background: linear-gradient(90deg, var(--purple), transparent); }
+.kpi-teal::after { background: linear-gradient(90deg, var(--teal), transparent); }
+
+.kpi-label {
+  font-size: 11px;
+  color: var(--gray);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  letter-spacing: 1px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.kpi-change {
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kpi-change.up { color: var(--green); }
+.kpi-change.down { color: var(--red); }
+.kpi-change.neutral { color: var(--gray); }
+
+.kpi-icon {
+  position: absolute;
+  top: 16px; right: 16px;
+  opacity: 0.15;
+}
+
+/* TABLE */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead tr {
+  border-bottom: 1px solid var(--soot);
+}
+
+th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--gray);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+td {
+  padding: 11px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  vertical-align: middle;
+}
+
+tbody tr {
+  transition: background 0.1s;
+}
+
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+/* STATUS PILLS */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-green { background: rgba(34,197,94,0.15); color: var(--green); }
+.pill-fire { background: rgba(255,69,0,0.15); color: var(--fire); }
+.pill-amber { background: rgba(255,179,0,0.15); color: var(--amber); }
+.pill-blue { background: rgba(59,130,246,0.15); color: var(--blue); }
+.pill-gray { background: rgba(107,107,107,0.15); color: var(--mist); }
+.pill-red { background: rgba(239,68,68,0.15); color: var(--red); }
+.pill-purple { background: rgba(168,85,247,0.15); color: var(--purple); }
+.pill-teal { background: rgba(20,184,166,0.15); color: var(--teal); }
+
+/* MINI CHART BAR */
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 40px;
+}
+
+.bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--slate);
+  transition: background 0.2s;
+  min-width: 6px;
+}
+
+.bar.active { background: var(--ember); }
+.bar:hover { background: var(--amber) !important; }
+
+/* PROGRESS */
+.progress-wrap { margin-bottom: 12px; }
+.progress-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.progress-label { font-size: 12px; color: var(--fog); font-weight: 500; }
+.progress-val { font-size: 12px; color: var(--mist); font-family: 'JetBrains Mono', monospace; }
+.progress-bar { height: 6px; background: var(--soot); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+.fill-fire { background: linear-gradient(90deg, var(--fire), var(--ember)); }
+.fill-green { background: var(--green); }
+.fill-amber { background: var(--amber); }
+.fill-blue { background: var(--blue); }
+.fill-purple { background: var(--purple); }
+.fill-teal { background: var(--teal); }
+.fill-red { background: var(--red); }
+
+/* FORM ELEMENTS */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; color: var(--mist); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 6px; display: block; }
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  transition: border-color 0.15s;
+  outline: none;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--ember);
+}
+
+.form-select option { background: var(--ash); }
+.form-textarea { resize: vertical; min-height: 80px; }
+
+/* BUTTONS */
+.btn {
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+}
+
+.btn-primary { background: linear-gradient(135deg, var(--fire), var(--ember)); color: white; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-secondary { background: var(--smoke); border: 1px solid var(--soot); color: var(--fog); }
+.btn-secondary:hover { border-color: var(--ember); color: var(--ember); }
+.btn-success { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3); color: var(--green); }
+.btn-danger { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+.btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--soot); margin: 20px 0; }
+
+/* METRIC GRID */
+.metric-item {
+  padding: 14px;
+  background: var(--smoke);
+  border-radius: 8px;
+  border: 1px solid var(--soot);
+}
+
+.metric-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.metric-lbl { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+/* TIMELINE */
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.timeline-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.timeline-time { font-size: 11px; color: var(--gray); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+.timeline-desc { font-size: 12px; color: var(--fog); }
+.timeline-user { font-size: 11px; color: var(--mist); margin-top: 2px; }
+
+/* DONUT CHART SVG */
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.donut-legend { flex: 1; }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-name { font-size: 12px; color: var(--mist); flex: 1; }
+.legend-pct { font-size: 12px; font-weight: 600; color: var(--fog); font-family: 'JetBrains Mono', monospace; }
+
+/* TAG */
+.tag {
+  display: inline-flex;
+  padding: 2px 8px;
+  background: var(--soot);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--mist);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ALERT BOX */
+.alert {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.alert-warning { background: rgba(255,179,0,0.1); border: 1px solid rgba(255,179,0,0.2); color: var(--gold); }
+.alert-danger { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--red); }
+.alert-success { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); color: var(--green); }
+.alert-info { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--blue); }
+
+/* NUMBER INPUT STEPPER */
+.qty-wrap { display: flex; align-items: center; gap: 0; }
+.qty-btn {
+  width: 28px; height: 28px;
+  background: var(--soot);
+  border: 1px solid var(--slate);
+  color: var(--fog);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s;
+  user-select: none;
+}
+.qty-btn:first-child { border-radius: 6px 0 0 6px; }
+.qty-btn:last-child { border-radius: 0 6px 6px 0; }
+.qty-btn:hover { background: var(--ember); border-color: var(--ember); color: white; }
+.qty-input { width: 44px; height: 28px; background: var(--smoke); border: 1px solid var(--slate); border-left: none; border-right: none; color: var(--white); text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none; }
+
+/* SVG SPARKLINE */
+.sparkline { overflow: visible; }
+
+/* MODAL OVERLAY */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--ash);
+  border: 1px solid var(--soot);
+  border-radius: 16px;
+  padding: 28px;
+  width: 480px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.2s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.modal-sub { font-size: 12px; color: var(--gray); margin-bottom: 20px; }
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  width: 28px; height: 28px;
+  background: var(--smoke);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--gray);
+  font-size: 16px;
+  border: 1px solid var(--soot);
+}
+.modal-close:hover { color: var(--red); border-color: var(--red); }
+
+/* TABS */
+.tabs { display: flex; gap: 2px; background: var(--smoke); padding: 4px; border-radius: 10px; margin-bottom: 20px; }
+.tab {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--gray);
+  transition: all 0.15s;
+}
+.tab.active {
+  background: var(--soot);
+  color: var(--white);
+}
+
+/* STOCK LEVEL INDICATOR */
+.stock-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.stock-bar-mini { flex: 1; height: 4px; background: var(--soot); border-radius: 2px; overflow: hidden; }
+.stock-fill-mini { height: 100%; border-radius: 2px; }
+
+/* PAGE TITLE */
+.page-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 1px;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.page-sub {
+  font-size: 12px;
+  color: var(--gray);
+  margin-bottom: 24px;
+}
+
+/* FILTER ROW */
+.filter-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-input {
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.filter-input:focus { border-color: var(--ember); }
+
+/* HEAT-METER CIRCULAR */
+.heat-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.heat-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  color: var(--ember);
+}
+
+.heat-lbl { font-size: 11px; color: var(--gray); text-align: center; }
+
+/* ICON BTN */
+.icon-btn {
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--mist);
+  transition: all 0.15s;
+}
+.icon-btn:hover { border-color: var(--ember); color: var(--ember); }
+
+/* NOTIFICATION TOAST */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--soot);
+  border: 1px solid var(--ember);
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--white);
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  animation: slideInRight 0.3s ease;
+  min-width: 240px;
+}
+#toast.show { display: flex; }
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* RECHARTS-STYLE SVG BAR CHART */
+.chart-container { position: relative; }
+.chart-svg { overflow: visible; }
+
+/* COST BREAKDOWN ROW */
+.cost-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.cost-row:last-child { border-bottom: none; }
+.cost-name { font-size: 13px; color: var(--fog); }
+.cost-amount { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+.cost-pct { font-size: 11px; color: var(--gray); margin-left: 8px; }
+
+/* WORKER CARD */
+.worker-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--smoke);
+  border-radius: 8px;
+  border: 1px solid var(--soot);
+  margin-bottom: 8px;
+  transition: border-color 0.15s;
+}
+.worker-card:hover { border-color: var(--ember); }
+
+.worker-avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* OPTIMIZE CARD */
+.opt-card {
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: border-color 0.2s;
+}
+.opt-card:hover { border-color: var(--amber); }
+.opt-priority {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.opt-title { font-size: 14px; font-weight: 600; color: var(--white); margin-bottom: 4px; }
+.opt-desc { font-size: 12px; color: var(--mist); margin-bottom: 10px; line-height: 1.5; }
+.opt-saving { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--green); }
+
+/* REPORT CARD */
+.report-card {
+  background: var(--smoke);
+  border: 1px solid var(--soot);
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.report-card:hover { border-color: var(--ember); background: rgba(255,107,0,0.05); }
+.report-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.report-name { font-size: 14px; font-weight: 600; color: var(--white); }
+.report-desc { font-size: 11px; color: var(--gray); margin-top: 2px; }
+.report-arrow { margin-left: auto; color: var(--gray); }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .grid-4, .grid-5 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-brand">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="white"/>
+          <path d="M8 5.5C9.1 4.6 10.5 4 12 4c3.31 0 6 2.69 6 6H6c0-1.86.84-3.52 2.17-4.62" fill="rgba(255,255,255,0.4)"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">FlameCore</div>
+        <div class="logo-sub">Production ERP</div>
+      </div>
+    </div>
+    <div class="company-badge">
+      <div class="company-dot"></div>
+      <div>
+        <div class="company-name">BurgerBoss S.A.S</div>
+        <div class="company-role">Gerente de Producción</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Principal</div>
+
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-section">Operaciones</div>
+
+    <div class="nav-item" onclick="showPage('pedidos')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+      Pedidos
+      <span class="nav-badge">8</span>
+    </div>
+
+    <div class="nav-item" onclick="showPage('control-pedidos')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      Control de Pedidos
+      <span class="nav-badge amber">3</span>
+    </div>
+
+    <div class="nav-item" onclick="showPage('produccion')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 12c0-1.23-.37-2.37-1-3.33V7c0-.55-.45-1-1-1h-.79C15.96 4.79 14.08 4 12 4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8zm-8 6c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zm.5-10H11v6l3.75 2.25.75-1.23-3-1.77z"/></svg>
+      Producción
+    </div>
+
+    <div class="nav-item" onclick="showPage('control-produccion')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 21H2V9h5.5v12zm7.25-18h-5.5v18h5.5V3zM22 11h-5.5v10H22V11z"/></svg>
+      Control Producción
+    </div>
+
+    <div class="nav-section">Finanzas</div>
+
+    <div class="nav-item" onclick="showPage('costos')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+      Costos
+    </div>
+
+    <div class="nav-item" onclick="showPage('mano-obra')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      Mano de Obra
+    </div>
+
+    <div class="nav-section">Logística</div>
+
+    <div class="nav-item" onclick="showPage('inventario')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/></svg>
+      Inventario / MP
+      <span class="nav-badge">!</span>
+    </div>
+
+    <div class="nav-section">Análisis</div>
+
+    <div class="nav-item" onclick="showPage('reportes')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      Reportes
+    </div>
+
+    <div class="nav-item" onclick="showPage('optimizacion')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+      Optimización
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">CM</div>
+      <div>
+        <div class="user-name">Deivi Fuentes Doria</div>
+        <div class="user-title">Gerente de Producción</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-breadcrumb" id="topbar-breadcrumb">FlameCore / Resumen Ejecutivo</div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-time" id="clock">--:--:--</div>
+      <div class="alert-dot"></div>
+      <button class="topbar-btn" onclick="showModal('modal-notification')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        Alertas (3)
+      </button>
+      <button class="topbar-btn btn-fire" onclick="showModal('modal-quick-order')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Nuevo Pedido
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================== DASHBOARD ============================== -->
+  <div class="content active" id="page-dashboard">
+
+    <div class="grid-5 mb16">
+      <div class="kpi-card kpi-fire">
+        <div class="kpi-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        </div>
+        <div class="kpi-label">Ventas Hoy</div>
+        <div class="kpi-value" style="color:var(--ember)">$4.87M</div>
+        <div class="kpi-change up">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>
+          +12.4% vs ayer
+        </div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 21H2V9h5.5v12zm7.25-18h-5.5v18h5.5V3zM22 11h-5.5v10H22V11z"/></svg>
+        </div>
+        <div class="kpi-label">Margen Bruto</div>
+        <div class="kpi-value" style="color:var(--green)">38.2%</div>
+        <div class="kpi-change up">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>
+          +2.1pp meta 40%
+        </div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="kpi-label">Pedidos Activos</div>
+        <div class="kpi-value" style="color:var(--amber)">127</div>
+        <div class="kpi-change up">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>
+          +8 última hora
+        </div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3z"/></svg>
+        </div>
+        <div class="kpi-label">Personal Activo</div>
+        <div class="kpi-value" style="color:var(--blue)">24</div>
+        <div class="kpi-change neutral">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8l-4 4h3v4h2v-4h3z" style="transform:rotate(90deg);transform-origin:center"/></svg>
+          2 en pausa
+        </div>
+      </div>
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2z"/></svg>
+        </div>
+        <div class="kpi-label">Costo MP Hoy</div>
+        <div class="kpi-value" style="color:var(--purple)">$1.92M</div>
+        <div class="kpi-change down">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+          -3.2% presupuesto
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb16">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Ventas vs Meta — Semana</span>
+          <span class="card-action">Ver detalle →</span>
+        </div>
+        <!-- SVG BAR CHART -->
+        <svg width="100%" height="120" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FF6B00"/>
+              <stop offset="100%" stop-color="#FF4500" stop-opacity="0.6"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="0" y1="20" x2="400" y2="20" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="50" x2="400" y2="50" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="80" x2="400" y2="80" stroke="#2E2E2E" stroke-width="1"/>
+          <!-- Meta line -->
+          <line x1="0" y1="35" x2="400" y2="35" stroke="#FFB300" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <!-- Bars -->
+          <rect x="10" y="45" width="40" height="65" rx="3" fill="url(#barGrad)" opacity="0.7"/>
+          <rect x="65" y="30" width="40" height="80" rx="3" fill="url(#barGrad)" opacity="0.8"/>
+          <rect x="120" y="55" width="40" height="55" rx="3" fill="url(#barGrad)" opacity="0.7"/>
+          <rect x="175" y="25" width="40" height="85" rx="3" fill="url(#barGrad)"/>
+          <rect x="230" y="40" width="40" height="70" rx="3" fill="url(#barGrad)" opacity="0.8"/>
+          <rect x="285" y="20" width="40" height="90" rx="3" fill="url(#barGrad)"/>
+          <rect x="340" y="32" width="40" height="78" rx="3" fill="#FFB300" opacity="0.6"/>
+          <!-- Labels -->
+          <text x="30" y="118" fill="#6B6B6B" font-size="9" text-anchor="middle" font-family="DM Sans">Lun</text>
+          <text x="85" y="118" fill="#6B6B6B" font-size="9" text-anchor="middle" font-family="DM Sans">Mar</text>
+          <text x="140" y="118" fill="#6B6B6B" font-size="9" text-anchor="middle" font-family="DM Sans">Mié</text>
+          <text x="195" y="118" fill="#6B6B6B" font-size="9" text-anchor="middle" font-family="DM Sans">Jue</text>
+          <text x="250" y="118" fill="#6B6B6B" font-size="9" text-anchor="middle" font-family="DM Sans">Vie</text>
+          <text x="305" y="118" fill="#FF6B00" font-size="9" text-anchor="middle" font-family="DM Sans" font-weight="600">Sáb</text>
+          <text x="360" y="118" fill="#FFB300" font-size="9" text-anchor="middle" font-family="DM Sans">Hoy</text>
+          <!-- Meta label -->
+          <text x="390" y="32" fill="#FFB300" font-size="8" text-anchor="end" font-family="DM Sans">META</text>
+        </svg>
+        <div style="display:flex;gap:16px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:12px;height:12px;border-radius:2px;background:linear-gradient(135deg,#FF6B00,#FF4500)"></div>
+            <span style="font-size:11px;color:var(--gray)">Ventas reales</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:12px;height:2px;background:var(--amber);border-radius:1px"></div>
+            <span style="font-size:11px;color:var(--gray)">Meta diaria</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Distribución de Costos</span>
+          <span class="card-action">Exportar →</span>
+        </div>
+        <div class="donut-wrap">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#2E2E2E" stroke-width="18"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#FF4500" stroke-width="18"
+              stroke-dasharray="100.5 150.8" stroke-dashoffset="0" transform="rotate(-90 55 55)"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#22C55E" stroke-width="18"
+              stroke-dasharray="60.3 150.8" stroke-dashoffset="-100.5" transform="rotate(-90 55 55)"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#3B82F6" stroke-width="18"
+              stroke-dasharray="37.7 150.8" stroke-dashoffset="-160.8" transform="rotate(-90 55 55)"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#A855F7" stroke-width="18"
+              stroke-dasharray="25.1 150.8" stroke-dashoffset="-198.5" transform="rotate(-90 55 55)"/>
+            <text x="55" y="52" text-anchor="middle" fill="white" font-size="14" font-weight="700" font-family="Bebas Neue">61.8%</text>
+            <text x="55" y="63" text-anchor="middle" fill="#6B6B6B" font-size="8" font-family="DM Sans">Margen</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--fire)"></div>
+              <span class="legend-name">Materia Prima</span>
+              <span class="legend-pct">39.6%</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--green)"></div>
+              <span class="legend-name">Mano de Obra</span>
+              <span class="legend-pct">23.8%</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--blue)"></div>
+              <span class="legend-name">CIF</span>
+              <span class="legend-pct">14.9%</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--purple)"></div>
+              <span class="legend-name">Administración</span>
+              <span class="legend-pct">9.9%</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--amber)"></div>
+              <span class="legend-name">Marketing</span>
+              <span class="legend-pct">11.8%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb16">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Pedidos en Producción Ahora</span>
+          <span class="pill pill-green" style="font-size:11px">LIVE</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>Inicio</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag">#PD-2847</span></td>
+                <td>Mega Burger Combo</td>
+                <td>45 und</td>
+                <td>14:32</td>
+                <td><span class="pill pill-amber">Cocinando</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag">#PD-2846</span></td>
+                <td>Papas Crujientes XL</td>
+                <td>120 prc</td>
+                <td>14:28</td>
+                <td><span class="pill pill-blue">Empacando</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag">#PD-2845</span></td>
+                <td>Pollo Picante Crispy</td>
+                <td>60 und</td>
+                <td>14:15</td>
+                <td><span class="pill pill-green">Listo</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag">#PD-2844</span></td>
+                <td>Hot Dog Especial</td>
+                <td>35 und</td>
+                <td>14:10</td>
+                <td><span class="pill pill-fire">Urgente</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag">#PD-2843</span></td>
+                <td>Combo Familiar #3</td>
+                <td>20 pkg</td>
+                <td>14:05</td>
+                <td><span class="pill pill-green">Listo</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Actividad Reciente</span>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:var(--green)"></div>
+          <div style="flex:1">
+            <div class="timeline-desc">Pedido #PD-2843 completado — Combo Familiar #3</div>
+            <div class="timeline-time">Hace 3 min · María López</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:var(--amber)"></div>
+          <div style="flex:1">
+            <div class="timeline-desc">Stock bajo: Lechuga Iceberg — 12kg restantes</div>
+            <div class="timeline-time">Hace 8 min · Sistema</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:var(--fire)"></div>
+          <div style="flex:1">
+            <div class="timeline-desc">Nuevo pedido urgente #PD-2844 asignado a línea 2</div>
+            <div class="timeline-time">Hace 12 min · Carlos M.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:var(--blue)"></div>
+          <div style="flex:1">
+            <div class="timeline-desc">Ingreso MP: 200kg de papa criolla — Proveedor Agro</div>
+            <div class="timeline-time">Hace 25 min · Almacén</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:var(--purple)"></div>
+          <div style="flex:1">
+            <div class="timeline-desc">Turno tarde iniciado — 12 operarios activos</div>
+            <div class="timeline-time">Hace 32 min · RRHH</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Rendimiento de Líneas de Producción</span>
+        <span class="card-action" onclick="showPage('control-produccion')">Ver control →</span>
+      </div>
+      <div class="grid-4">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600">Línea 1 — Burgers</span>
+            <span style="font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace">92%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:92%"></div></div>
+          <div style="font-size:10px;color:var(--gray);margin-top:4px">348/380 unidades meta</div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600">Línea 2 — Papas</span>
+            <span style="font-size:12px;color:var(--ember);font-family:'JetBrains Mono',monospace">78%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill fill-fire" style="width:78%"></div></div>
+          <div style="font-size:10px;color:var(--gray);margin-top:4px">234/300 porciones meta</div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600">Línea 3 — Pollo</span>
+            <span style="font-size:12px;color:var(--amber);font-family:'JetBrains Mono',monospace">65%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill fill-amber" style="width:65%"></div></div>
+          <div style="font-size:10px;color:var(--red);margin-top:4px">⚠ Bajo meta — 195/300</div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600">Línea 4 — Bebidas</span>
+            <span style="font-size:12px;color:var(--blue);font-family:'JetBrains Mono',monospace">99%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill fill-blue" style="width:99%"></div></div>
+          <div style="font-size:10px;color:var(--green);margin-top:4px">✓ Excelente — 495/500</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== PEDIDOS ============================== -->
+  <div class="content" id="page-pedidos">
+    <div class="page-title">Gestión de Pedidos</div>
+    <div class="page-sub">Registro y administración de órdenes de producción</div>
+
+    <div class="grid-4 mb24">
+      <div class="metric-item"><div class="metric-val" style="color:var(--amber)">127</div><div class="metric-lbl">Pedidos Activos</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--green)">43</div><div class="metric-lbl">Completados Hoy</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--fire)">8</div><div class="metric-lbl">Urgentes</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--blue)">$4.87M</div><div class="metric-lbl">Valor Total Hoy</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Listado de Pedidos</span>
+        <button class="btn btn-primary btn-sm" onclick="showModal('modal-quick-order')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Nuevo Pedido
+        </button>
+      </div>
+      <div class="filter-row">
+        <input class="filter-input" placeholder="🔍 Buscar pedido..." style="flex:1;max-width:300px">
+        <select class="filter-input" style="width:auto">
+          <option>Todos los estados</option>
+          <option>Pendiente</option>
+          <option>En producción</option>
+          <option>Listo</option>
+          <option>Entregado</option>
+        </select>
+        <select class="filter-input" style="width:auto">
+          <option>Todos los productos</option>
+          <option>Burgers</option>
+          <option>Papas</option>
+          <option>Pollo</option>
+          <option>Combos</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Cantidad</th>
+              <th>Costo MP</th>
+              <th>Precio</th>
+              <th>Margen</th>
+              <th>Solicitado</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag">#PD-2847</span></td>
+              <td><strong>Mega Burger Combo</strong></td>
+              <td><span class="pill pill-fire">Burgers</span></td>
+              <td>45 und</td>
+              <td style="font-family:'JetBrains Mono',monospace">$67,500</td>
+              <td style="font-family:'JetBrains Mono',monospace">$112,500</td>
+              <td style="color:var(--green);font-family:'JetBrains Mono',monospace">40%</td>
+              <td>14:32</td>
+              <td><span class="pill pill-amber">Producción</span></td>
+              <td style="display:flex;gap:4px">
+                <div class="icon-btn" title="Ver detalle"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <div class="icon-btn" title="Editar"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="tag">#PD-2846</span></td>
+              <td><strong>Papas Crujientes XL</strong></td>
+              <td><span class="pill pill-amber">Papas</span></td>
+              <td>120 prc</td>
+              <td style="font-family:'JetBrains Mono',monospace">$36,000</td>
+              <td style="font-family:'JetBrains Mono',monospace">$84,000</td>
+              <td style="color:var(--green);font-family:'JetBrains Mono',monospace">57%</td>
+              <td>14:28</td>
+              <td><span class="pill pill-blue">Empacando</span></td>
+              <td style="display:flex;gap:4px">
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="tag">#PD-2845</span></td>
+              <td><strong>Pollo Picante Crispy</strong></td>
+              <td><span class="pill pill-purple">Pollo</span></td>
+              <td>60 und</td>
+              <td style="font-family:'JetBrains Mono',monospace">$108,000</td>
+              <td style="font-family:'JetBrains Mono',monospace">$168,000</td>
+              <td style="color:var(--green);font-family:'JetBrains Mono',monospace">35.7%</td>
+              <td>14:15</td>
+              <td><span class="pill pill-green">Listo</span></td>
+              <td style="display:flex;gap:4px">
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="tag">#PD-2844</span></td>
+              <td><strong>Hot Dog Especial</strong></td>
+              <td><span class="pill pill-teal">Otros</span></td>
+              <td>35 und</td>
+              <td style="font-family:'JetBrains Mono',monospace">$42,000</td>
+              <td style="font-family:'JetBrains Mono',monospace">$70,000</td>
+              <td style="color:var(--green);font-family:'JetBrains Mono',monospace">40%</td>
+              <td>14:10</td>
+              <td><span class="pill pill-fire">Urgente</span></td>
+              <td style="display:flex;gap:4px">
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></div>
+                <div class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== CONTROL PEDIDOS ============================== -->
+  <div class="content" id="page-control-pedidos">
+    <div class="page-title">Control de Pedidos</div>
+    <div class="page-sub">Seguimiento en tiempo real del estado de las órdenes</div>
+
+    <div class="grid-4 mb24">
+      <div class="metric-item"><div class="metric-val" style="color:var(--gray)">28</div><div class="metric-lbl">Pendientes</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--amber)">56</div><div class="metric-lbl">En Producción</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--blue)">15</div><div class="metric-lbl">Empacando</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--green)">28</div><div class="metric-lbl">Listos / Entregados</div></div>
+    </div>
+
+    <!-- KANBAN-STYLE STATUS BOARD -->
+    <div class="grid-4 mb16">
+      <!-- PENDIENTE -->
+      <div style="background:var(--ash);border:1px solid var(--soot);border-radius:12px;padding:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--gray)"></div>
+          <span style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray)">Pendiente</span>
+          <span class="nav-badge" style="margin-left:auto;background:var(--soot);color:var(--mist)">28</span>
+        </div>
+        <div style="background:var(--smoke);border:1px solid var(--soot);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Combo Familiar #5</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2850 · 25 pkg</div>
+          <div style="font-size:11px;color:var(--mist)">Línea: Sin asignar</div>
+        </div>
+        <div style="background:var(--smoke);border:1px solid var(--soot);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Ensalada Caesar</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2851 · 40 und</div>
+          <div style="font-size:11px;color:var(--mist)">Línea: Sin asignar</div>
+        </div>
+        <div style="background:var(--smoke);border:1px solid var(--soot);border-radius:8px;padding:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Malteada XXL</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2852 · 80 und</div>
+          <div style="font-size:11px;color:var(--mist)">Línea: 4</div>
+        </div>
+      </div>
+
+      <!-- EN PRODUCCION -->
+      <div style="background:var(--ash);border:1px solid rgba(255,179,0,0.2);border-radius:12px;padding:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)"></div>
+          <span style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--amber)">Producción</span>
+          <span class="nav-badge" style="margin-left:auto;background:rgba(255,179,0,0.15);color:var(--amber)">56</span>
+        </div>
+        <div style="background:var(--smoke);border:1px solid rgba(255,179,0,0.15);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Mega Burger Combo</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2847 · 45 und</div>
+          <div class="progress-bar" style="margin-bottom:4px"><div class="progress-fill fill-amber" style="width:68%"></div></div>
+          <div style="font-size:10px;color:var(--mist)">68% completado · Línea 1</div>
+        </div>
+        <div style="background:var(--smoke);border:1px solid rgba(255,179,0,0.15);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+            <div style="font-size:12px;font-weight:600">Hot Dog Especial</div>
+            <span class="pill pill-fire" style="font-size:10px;padding:1px 6px">Urgente</span>
+          </div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2844 · 35 und</div>
+          <div class="progress-bar" style="margin-bottom:4px"><div class="progress-fill fill-fire" style="width:30%"></div></div>
+          <div style="font-size:10px;color:var(--mist)">30% completado · Línea 2</div>
+        </div>
+      </div>
+
+      <!-- EMPACANDO -->
+      <div style="background:var(--ash);border:1px solid rgba(59,130,246,0.2);border-radius:12px;padding:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 6px var(--blue)"></div>
+          <span style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--blue)">Empacando</span>
+          <span class="nav-badge" style="margin-left:auto;background:rgba(59,130,246,0.15);color:var(--blue)">15</span>
+        </div>
+        <div style="background:var(--smoke);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Papas Crujientes XL</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2846 · 120 prc</div>
+          <div class="progress-bar" style="margin-bottom:4px"><div class="progress-fill fill-blue" style="width:85%"></div></div>
+          <div style="font-size:10px;color:var(--mist)">85% empacado · Zona 3</div>
+        </div>
+      </div>
+
+      <!-- LISTO -->
+      <div style="background:var(--ash);border:1px solid rgba(34,197,94,0.2);border-radius:12px;padding:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+          <span style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--green)">Listo</span>
+          <span class="nav-badge green" style="margin-left:auto">28</span>
+        </div>
+        <div style="background:var(--smoke);border:1px solid rgba(34,197,94,0.15);border-radius:8px;padding:12px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Pollo Picante Crispy</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2845 · 60 und</div>
+          <div style="font-size:11px;color:var(--green)">✓ Completado 14:32</div>
+        </div>
+        <div style="background:var(--smoke);border:1px solid rgba(34,197,94,0.15);border-radius:8px;padding:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Combo Familiar #3</div>
+          <div style="font-size:11px;color:var(--gray);margin-bottom:6px">#PD-2843 · 20 pkg</div>
+          <div style="font-size:11px;color:var(--green)">✓ Completado 14:20</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== PRODUCCION ============================== -->
+  <div class="content" id="page-produccion">
+    <div class="page-title">Gestión de Producción</div>
+    <div class="page-sub">Planificación y ejecución de órdenes de producción</div>
+
+    <div class="grid-2 mb16">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Nueva Orden de Producción</span>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Producto</label>
+            <select class="form-select">
+              <option>Mega Burger Combo</option>
+              <option>Pollo Crispy</option>
+              <option>Papas XL</option>
+              <option>Hot Dog Especial</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Línea de Producción</label>
+            <select class="form-select">
+              <option>Línea 1 — Burgers</option>
+              <option>Línea 2 — Papas</option>
+              <option>Línea 3 — Pollo</option>
+              <option>Línea 4 — Bebidas</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Cantidad</label>
+            <div class="qty-wrap">
+              <div class="qty-btn" onclick="changeQty(-10)">−</div>
+              <input class="qty-input" id="qty-val" value="50" type="number">
+              <div class="qty-btn" onclick="changeQty(10)">+</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prioridad</label>
+            <select class="form-select">
+              <option>Normal</option>
+              <option>Alta</option>
+              <option>Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha/Hora de Inicio</label>
+          <input class="form-input" type="datetime-local">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas Adicionales</label>
+          <textarea class="form-textarea" placeholder="Instrucciones especiales..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="toast('✅ Orden de producción creada exitosamente')">Crear Orden</button>
+          <button class="btn btn-secondary">Borrar</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card mb16">
+          <div class="card-header"><span class="card-title">Capacidad de Líneas</span></div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 1 — Burgers</span><span class="progress-val" style="color:var(--green)">92%</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-green" style="width:92%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 2 — Papas</span><span class="progress-val" style="color:var(--ember)">78%</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-fire" style="width:78%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 3 — Pollo</span><span class="progress-val" style="color:var(--amber)">65%</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-amber" style="width:65%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 4 — Bebidas</span><span class="progress-val" style="color:var(--blue)">99%</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-blue" style="width:99%"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Costos Estimados (Batch)</span></div>
+          <div class="cost-row">
+            <span class="cost-name">Materia Prima</span>
+            <span><span class="cost-amount" style="color:var(--fire)">$75,000</span><span class="cost-pct">39.6%</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-name">Mano de Obra</span>
+            <span><span class="cost-amount" style="color:var(--blue)">$45,100</span><span class="cost-pct">23.8%</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-name">Energía / CIF</span>
+            <span><span class="cost-amount" style="color:var(--purple)">$28,200</span><span class="cost-pct">14.9%</span></span>
+          </div>
+          <div class="divider" style="margin:8px 0"></div>
+          <div class="cost-row">
+            <span class="cost-name" style="font-weight:700">Costo Total</span>
+            <span><span class="cost-amount" style="color:var(--white);font-size:16px">$148,300</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-name">Precio de Venta</span>
+            <span><span class="cost-amount" style="color:var(--green)">$247,500</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-name">Margen Proyectado</span>
+            <span><span class="cost-amount" style="color:var(--green);font-size:18px;font-family:'Bebas Neue',sans-serif">40.1%</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== CONTROL PRODUCCION ============================== -->
+  <div class="content" id="page-control-produccion">
+    <div class="page-title">Control de Producción</div>
+    <div class="page-sub">Monitoreo en tiempo real de eficiencia operacional</div>
+
+    <div class="grid-4 mb16">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Eficiencia Global (OEE)</div>
+        <div class="kpi-value" style="color:var(--green)">83.5%</div>
+        <div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>Meta: 85%</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Unidades / Hora</div>
+        <div class="kpi-value" style="color:var(--amber)">284</div>
+        <div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>+12 vs turno ant.</div>
+      </div>
+      <div class="kpi-card kpi-fire">
+        <div class="kpi-label">Merma del Turno</div>
+        <div class="kpi-value" style="color:var(--fire)">2.4%</div>
+        <div class="kpi-change down"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>Límite: 3%</div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Tiempo de Ciclo</div>
+        <div class="kpi-value" style="color:var(--blue)">4.2min</div>
+        <div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>Meta: 4.5min</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb16">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Producción por Hora — Hoy</span></div>
+        <svg width="100%" height="130" viewBox="0 0 420 130" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FF6B00" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#FF4500" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="20" x2="420" y2="20" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="60" x2="420" y2="60" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="100" x2="420" y2="100" stroke="#2E2E2E" stroke-width="1"/>
+          <!-- Area fill -->
+          <path d="M 20,80 L 65,65 L 110,55 L 155,40 L 200,50 L 245,35 L 290,30 L 335,45 L 380,40 L 380,100 L 20,100 Z" fill="url(#lineGrad)"/>
+          <!-- Line -->
+          <polyline points="20,80 65,65 110,55 155,40 200,50 245,35 290,30 335,45 380,40" fill="none" stroke="#FF6B00" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Points -->
+          <circle cx="20" cy="80" r="3.5" fill="#FF6B00"/>
+          <circle cx="65" cy="65" r="3.5" fill="#FF6B00"/>
+          <circle cx="110" cy="55" r="3.5" fill="#FF6B00"/>
+          <circle cx="155" cy="40" r="3.5" fill="#FF6B00"/>
+          <circle cx="200" cy="50" r="3.5" fill="#FF6B00"/>
+          <circle cx="245" cy="35" r="3.5" fill="#FF6B00"/>
+          <circle cx="290" cy="30" r="4" fill="#FFB300" stroke="#FF6B00" stroke-width="2"/>
+          <circle cx="335" cy="45" r="3.5" fill="#FF6B00"/>
+          <circle cx="380" cy="40" r="3.5" fill="#FF6B00"/>
+          <!-- X labels -->
+          <text x="20" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">6am</text>
+          <text x="65" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">8am</text>
+          <text x="110" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">10am</text>
+          <text x="155" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">12pm</text>
+          <text x="200" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">2pm</text>
+          <text x="245" y="120" fill="#FF6B00" font-size="9" text-anchor="middle">4pm</text>
+          <text x="290" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">6pm</text>
+          <text x="335" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">8pm</text>
+          <text x="380" y="120" fill="#6B6B6B" font-size="9" text-anchor="middle">10pm</text>
+        </svg>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Estado de Equipos</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:var(--smoke);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:12px">
+            <div style="font-size:11px;color:var(--green);font-weight:700;margin-bottom:4px;text-transform:uppercase">● Operativo</div>
+            <div style="font-size:13px;font-weight:600">Freidora Principal</div>
+            <div style="font-size:11px;color:var(--gray)">180°C · 98% efic.</div>
+          </div>
+          <div style="background:var(--smoke);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:12px">
+            <div style="font-size:11px;color:var(--green);font-weight:700;margin-bottom:4px;text-transform:uppercase">● Operativo</div>
+            <div style="font-size:13px;font-weight:600">Plancha Industrial</div>
+            <div style="font-size:11px;color:var(--gray)">210°C · 95% efic.</div>
+          </div>
+          <div style="background:var(--smoke);border:1px solid rgba(255,179,0,0.2);border-radius:8px;padding:12px">
+            <div style="font-size:11px;color:var(--amber);font-weight:700;margin-bottom:4px;text-transform:uppercase">⚠ Mantenimiento</div>
+            <div style="font-size:13px;font-weight:600">Empacadora #2</div>
+            <div style="font-size:11px;color:var(--gray)">Prev. mañana 6am</div>
+          </div>
+          <div style="background:var(--smoke);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:12px">
+            <div style="font-size:11px;color:var(--green);font-weight:700;margin-bottom:4px;text-transform:uppercase">● Operativo</div>
+            <div style="font-size:13px;font-weight:600">Cámara de Frío</div>
+            <div style="font-size:11px;color:var(--gray)">4°C · Óptima</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== COSTOS ============================== -->
+  <div class="content" id="page-costos">
+    <div class="page-title">Análisis de Costos</div>
+    <div class="page-sub">Estructura detallada de costos de producción</div>
+
+    <div class="grid-4 mb16">
+      <div class="kpi-card kpi-fire"><div class="kpi-label">Costo Total Mensual</div><div class="kpi-value" style="color:var(--ember)">$38.4M</div><div class="kpi-change down"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>-4.2% vs mes ant.</div></div>
+      <div class="kpi-card kpi-green"><div class="kpi-label">Costo por Unidad</div><div class="kpi-value" style="color:var(--green)">$2,840</div><div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>Bajo objetivo</div></div>
+      <div class="kpi-card kpi-amber"><div class="kpi-label">Margen Bruto</div><div class="kpi-value" style="color:var(--amber)">38.2%</div><div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>Meta: 40%</div></div>
+      <div class="kpi-card kpi-purple"><div class="kpi-label">EBITDA</div><div class="kpi-value" style="color:var(--purple)">$14.2M</div><div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg">+8.3% vs mes ant.</div></div>
+    </div>
+
+    <div class="grid-2 mb16">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Costo por Producto (Top 5)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Producto</th><th>MP</th><th>MO</th><th>CIF</th><th>Total</th><th>Margen</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Mega Burger</strong></td>
+                <td style="font-family:'JetBrains Mono',monospace">$3,200</td>
+                <td style="font-family:'JetBrains Mono',monospace">$1,800</td>
+                <td style="font-family:'JetBrains Mono',monospace">$800</td>
+                <td style="font-family:'JetBrains Mono',monospace;font-weight:600">$5,800</td>
+                <td><span style="color:var(--green);font-family:'JetBrains Mono',monospace">42%</span></td>
+              </tr>
+              <tr>
+                <td><strong>Pollo Crispy</strong></td>
+                <td style="font-family:'JetBrains Mono',monospace">$2,800</td>
+                <td style="font-family:'JetBrains Mono',monospace">$1,600</td>
+                <td style="font-family:'JetBrains Mono',monospace">$700</td>
+                <td style="font-family:'JetBrains Mono',monospace;font-weight:600">$5,100</td>
+                <td><span style="color:var(--green);font-family:'JetBrains Mono',monospace">38%</span></td>
+              </tr>
+              <tr>
+                <td><strong>Papas XL</strong></td>
+                <td style="font-family:'JetBrains Mono',monospace">$800</td>
+                <td style="font-family:'JetBrains Mono',monospace">$600</td>
+                <td style="font-family:'JetBrains Mono',monospace">$300</td>
+                <td style="font-family:'JetBrains Mono',monospace;font-weight:600">$1,700</td>
+                <td><span style="color:var(--green);font-family:'JetBrains Mono',monospace">57%</span></td>
+              </tr>
+              <tr>
+                <td><strong>Hot Dog</strong></td>
+                <td style="font-family:'JetBrains Mono',monospace">$1,800</td>
+                <td style="font-family:'JetBrains Mono',monospace">$900</td>
+                <td style="font-family:'JetBrains Mono',monospace">$400</td>
+                <td style="font-family:'JetBrains Mono',monospace;font-weight:600">$3,100</td>
+                <td><span style="color:var(--amber);font-family:'JetBrains Mono',monospace">31%</span></td>
+              </tr>
+              <tr>
+                <td><strong>Combo Familiar</strong></td>
+                <td style="font-family:'JetBrains Mono',monospace">$7,200</td>
+                <td style="font-family:'JetBrains Mono',monospace">$3,200</td>
+                <td style="font-family:'JetBrains Mono',monospace">$1,500</td>
+                <td style="font-family:'JetBrains Mono',monospace;font-weight:600">$11,900</td>
+                <td><span style="color:var(--green);font-family:'JetBrains Mono',monospace">44%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Evolución de Costos — 6 Meses</span></div>
+        <svg width="100%" height="160" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet">
+          <!-- Grid -->
+          <line x1="0" y1="20" x2="400" y2="20" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="60" x2="400" y2="60" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="100" x2="400" y2="100" stroke="#2E2E2E" stroke-width="1"/>
+          <line x1="0" y1="130" x2="400" y2="130" stroke="#2E2E2E" stroke-width="1"/>
+          <!-- MP line (fire) -->
+          <polyline points="30,90 95,80 160,95 225,70 290,75 360,65" fill="none" stroke="#FF4500" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- MO line (blue) -->
+          <polyline points="30,110 95,105 160,112 225,100 290,108 360,100" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-dasharray="0"/>
+          <!-- CIF line (purple) -->
+          <polyline points="30,120 95,118 160,122 225,115 290,120 360,118" fill="none" stroke="#A855F7" stroke-width="2" stroke-linejoin="round"/>
+          <!-- Dots MP -->
+          <circle cx="30" cy="90" r="4" fill="#FF4500"/>
+          <circle cx="95" cy="80" r="4" fill="#FF4500"/>
+          <circle cx="160" cy="95" r="4" fill="#FF4500"/>
+          <circle cx="225" cy="70" r="4" fill="#FF4500"/>
+          <circle cx="290" cy="75" r="4" fill="#FF4500"/>
+          <circle cx="360" cy="65" r="4" fill="#FF4500"/>
+          <!-- X labels -->
+          <text x="30" y="150" fill="#6B6B6B" font-size="9" text-anchor="middle">Nov</text>
+          <text x="95" y="150" fill="#6B6B6B" font-size="9" text-anchor="middle">Dic</text>
+          <text x="160" y="150" fill="#6B6B6B" font-size="9" text-anchor="middle">Ene</text>
+          <text x="225" y="150" fill="#6B6B6B" font-size="9" text-anchor="middle">Feb</text>
+          <text x="290" y="150" fill="#6B6B6B" font-size="9" text-anchor="middle">Mar</text>
+          <text x="360" y="150" fill="#FF6B00" font-size="9" text-anchor="middle">Abr</text>
+        </svg>
+        <div style="display:flex;gap:16px">
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:3px;background:var(--fire);border-radius:1px"></div><span style="font-size:11px;color:var(--gray)">MP</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:3px;background:var(--blue);border-radius:1px"></div><span style="font-size:11px;color:var(--gray)">Mano de Obra</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:3px;background:var(--purple);border-radius:1px"></div><span style="font-size:11px;color:var(--gray)">CIF</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== MANO DE OBRA ============================== -->
+  <div class="content" id="page-mano-obra">
+    <div class="page-title">Mano de Obra</div>
+    <div class="page-sub">Gestión de personal y costos laborales</div>
+
+    <div class="grid-4 mb16">
+      <div class="metric-item"><div class="metric-val" style="color:var(--green)">24</div><div class="metric-lbl">Personal Activo</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--blue)">$8.4M</div><div class="metric-lbl">Nómina Mensual</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--amber)">$350K</div><div class="metric-lbl">Costo/Empleado/Día</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--purple)">87%</div><div class="metric-lbl">Productividad Prom.</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Personal por Turno</span>
+          <div class="tabs" style="margin:0;width:auto">
+            <div class="tab active" style="padding:4px 12px;font-size:11px">Mañana</div>
+            <div class="tab" style="padding:4px 12px;font-size:11px">Tarde</div>
+            <div class="tab" style="padding:4px 12px;font-size:11px">Noche</div>
+          </div>
+        </div>
+
+        <div class="worker-card">
+          <div class="worker-avatar" style="background:linear-gradient(135deg,#FF4500,#FF6B00)">MR</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">María Rodríguez</div>
+            <div style="font-size:11px;color:var(--gray)">Jefe de Línea 1 — Burgers</div>
+          </div>
+          <div style="text-align:right">
+            <span class="pill pill-green">Activa</span>
+            <div style="font-size:11px;color:var(--gray);margin-top:3px">$38,500/día</div>
+          </div>
+        </div>
+
+        <div class="worker-card">
+          <div class="worker-avatar" style="background:linear-gradient(135deg,#3B82F6,#6366F1)">JP</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">Jorge Pedroza</div>
+            <div style="font-size:11px;color:var(--gray)">Operario Línea 2 — Papas</div>
+          </div>
+          <div style="text-align:right">
+            <span class="pill pill-green">Activo</span>
+            <div style="font-size:11px;color:var(--gray);margin-top:3px">$28,000/día</div>
+          </div>
+        </div>
+
+        <div class="worker-card">
+          <div class="worker-avatar" style="background:linear-gradient(135deg,#A855F7,#EC4899)">LC</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">Luisa Castellanos</div>
+            <div style="font-size:11px;color:var(--gray)">Empacadora Zona 3</div>
+          </div>
+          <div style="text-align:right">
+            <span class="pill pill-amber">Pausa</span>
+            <div style="font-size:11px;color:var(--gray);margin-top:3px">$24,500/día</div>
+          </div>
+        </div>
+
+        <div class="worker-card">
+          <div class="worker-avatar" style="background:linear-gradient(135deg,#22C55E,#14B8A6)">FG</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">Felipe García</div>
+            <div style="font-size:11px;color:var(--gray)">Control de Calidad</div>
+          </div>
+          <div style="text-align:right">
+            <span class="pill pill-green">Activo</span>
+            <div style="font-size:11px;color:var(--gray);margin-top:3px">$32,000/día</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Costo de Nómina por Área</span></div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Producción</span><span class="progress-val">$4.8M / 57%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-fire" style="width:57%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Calidad</span><span class="progress-val">$1.2M / 14%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-blue" style="width:14%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Almacén</span><span class="progress-val">$1.0M / 12%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:12%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Administración</span><span class="progress-val">$0.9M / 11%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-purple" style="width:11%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Mantenimiento</span><span class="progress-val">$0.5M / 6%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-amber" style="width:6%"></div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-header" style="margin-bottom:8px"><span class="card-title">Horas Extra Esta Semana</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Empleado</th><th>H. Extra</th><th>Costo Extra</th></tr></thead>
+            <tbody>
+              <tr><td>María Rodríguez</td><td style="font-family:'JetBrains Mono',monospace">12h</td><td style="font-family:'JetBrains Mono',monospace;color:var(--amber)">$96,000</td></tr>
+              <tr><td>Jorge Pedroza</td><td style="font-family:'JetBrains Mono',monospace">8h</td><td style="font-family:'JetBrains Mono',monospace;color:var(--amber)">$56,000</td></tr>
+              <tr><td>Felipe García</td><td style="font-family:'JetBrains Mono',monospace">5h</td><td style="font-family:'JetBrains Mono',monospace;color:var(--amber)">$40,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== INVENTARIO ============================== -->
+  <div class="content" id="page-inventario">
+    <div class="page-title">Inventario / Materias Primas</div>
+    <div class="page-sub">Control de stock y gestión de proveedores</div>
+
+    <div class="alert alert-warning">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <span><strong>4 materias primas</strong> están por debajo del stock mínimo. Se recomienda realizar órdenes de compra inmediatas.</span>
+    </div>
+
+    <div class="grid-4 mb16">
+      <div class="metric-item"><div class="metric-val" style="color:var(--white)">42</div><div class="metric-lbl">Materias Primas</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--red)">4</div><div class="metric-lbl">Stock Crítico</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--amber)">7</div><div class="metric-lbl">Stock Bajo</div></div>
+      <div class="metric-item"><div class="metric-val" style="color:var(--green)">$12.4M</div><div class="metric-lbl">Valor Inventario</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Stock de Materias Primas</span>
+        <button class="btn btn-primary btn-sm" onclick="toast('📦 Orden de compra generada')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Orden de Compra
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Materia Prima</th>
+              <th>Categoría</th>
+              <th>Stock Actual</th>
+              <th>Stock Mínimo</th>
+              <th>Nivel</th>
+              <th>Costo/Kg</th>
+              <th>Proveedor</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Carne de Res 80/20</strong></td>
+              <td><span class="pill pill-fire">Proteína</span></td>
+              <td style="font-family:'JetBrains Mono',monospace">48 kg</td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--gray)">50 kg</td>
+              <td style="width:120px">
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar-mini"><div class="stock-fill-mini" style="width:96%;background:var(--green)"></div></div>
+                  <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green)">96%</span>
+                </div>
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace">$28,000</td>
+              <td>CarnesColombia</td>
+              <td><span class="pill pill-green">Óptimo</span></td>
+              <td><button class="btn btn-secondary btn-sm">Pedir</button></td>
+            </tr>
+            <tr>
+              <td><strong>Lechuga Iceberg</strong></td>
+              <td><span class="pill pill-green">Vegetal</span></td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--red)">12 kg</td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--gray)">30 kg</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar-mini"><div class="stock-fill-mini" style="width:40%;background:var(--red)"></div></div>
+                  <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--red)">40%</span>
+                </div>
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace">$4,500</td>
+              <td>AgroFrescas</td>
+              <td><span class="pill pill-red">Crítico</span></td>
+              <td><button class="btn btn-primary btn-sm" onclick="toast('🚨 Orden urgente enviada a AgroFrescas')">Urgente</button></td>
+            </tr>
+            <tr>
+              <td><strong>Pan de Hamburguesa</strong></td>
+              <td><span class="pill pill-amber">Panadería</span></td>
+              <td style="font-family:'JetBrains Mono',monospace">240 und</td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--gray)">100 und</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar-mini"><div class="stock-fill-mini" style="width:82%;background:var(--green)"></div></div>
+                  <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green)">82%</span>
+                </div>
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace">$1,800</td>
+              <td>Bimbo Colombia</td>
+              <td><span class="pill pill-green">Óptimo</span></td>
+              <td><button class="btn btn-secondary btn-sm">Pedir</button></td>
+            </tr>
+            <tr>
+              <td><strong>Papa Criolla</strong></td>
+              <td><span class="pill pill-amber">Tubérculo</span></td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--amber)">95 kg</td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--gray)">100 kg</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar-mini"><div class="stock-fill-mini" style="width:55%;background:var(--amber)"></div></div>
+                  <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--amber)">55%</span>
+                </div>
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace">$3,200</td>
+              <td>AgroColombia</td>
+              <td><span class="pill pill-amber">Bajo</span></td>
+              <td><button class="btn btn-primary btn-sm" onclick="toast('📦 Orden de papa enviada')">Pedir</button></td>
+            </tr>
+            <tr>
+              <td><strong>Aceite Vegetal</strong></td>
+              <td><span class="pill pill-blue">Insumo</span></td>
+              <td style="font-family:'JetBrains Mono',monospace">180 lt</td>
+              <td style="font-family:'JetBrains Mono',monospace;color:var(--gray)">50 lt</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar-mini"><div class="stock-fill-mini" style="width:90%;background:var(--green)"></div></div>
+                  <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green)">90%</span>
+                </div>
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace">$6,800</td>
+              <td>Grasas Colombia</td>
+              <td><span class="pill pill-green">Óptimo</span></td>
+              <td><button class="btn btn-secondary btn-sm">Pedir</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== REPORTES ============================== -->
+  <div class="content" id="page-reportes">
+    <div class="page-title">Reportes y Análisis</div>
+    <div class="page-sub">Informes gerenciales y operacionales del sistema</div>
+
+    <div class="grid-2 mb16">
+      <div>
+        <div class="report-card" onclick="toast('📊 Generando P&G Mensual...')">
+          <div class="report-icon" style="background:rgba(255,69,0,0.15)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#FF4500"><path d="M7.5 21H2V9h5.5v12zm7.25-18h-5.5v18h5.5V3zM22 11h-5.5v10H22V11z"/></svg>
+          </div>
+          <div>
+            <div class="report-name">P&G Mensual</div>
+            <div class="report-desc">Estado de Pérdidas y Ganancias — Abril 2026</div>
+          </div>
+          <div class="report-arrow">→</div>
+        </div>
+        <div class="report-card" onclick="toast('📦 Generando reporte de inventario...')">
+          <div class="report-icon" style="background:rgba(59,130,246,0.15)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#3B82F6"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2z"/></svg>
+          </div>
+          <div>
+            <div class="report-name">Valoración de Inventario</div>
+            <div class="report-desc">Stock actual con costo promedio ponderado</div>
+          </div>
+          <div class="report-arrow">→</div>
+        </div>
+        <div class="report-card" onclick="toast('👥 Generando nómina...')">
+          <div class="report-icon" style="background:rgba(168,85,247,0.15)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#A855F7"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3z"/></svg>
+          </div>
+          <div>
+            <div class="report-name">Nómina Detallada</div>
+            <div class="report-desc">Costos de personal por área y turno</div>
+          </div>
+          <div class="report-arrow">→</div>
+        </div>
+        <div class="report-card" onclick="toast('⚙️ Generando OEE...')">
+          <div class="report-icon" style="background:rgba(34,197,94,0.15)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#22C55E"><path d="M19.5 12c0-1.23-.37-2.37-1-3.33V7c0-.55-.45-1-1-1h-.79C15.96 4.79 14.08 4 12 4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8z"/></svg>
+          </div>
+          <div>
+            <div class="report-name">Eficiencia OEE por Línea</div>
+            <div class="report-desc">Disponibilidad, rendimiento y calidad</div>
+          </div>
+          <div class="report-arrow">→</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">KPIs del Mes — Abril 2026</span></div>
+        <div class="grid-2 mb16">
+          <div class="metric-item"><div class="metric-val" style="color:var(--green)">$58.4M</div><div class="metric-lbl">Ventas Totales</div></div>
+          <div class="metric-item"><div class="metric-val" style="color:var(--fire)">$36.1M</div><div class="metric-lbl">Costos Totales</div></div>
+          <div class="metric-item"><div class="metric-val" style="color:var(--amber)">$22.3M</div><div class="metric-lbl">Utilidad Bruta</div></div>
+          <div class="metric-item"><div class="metric-val" style="color:var(--purple)">38.2%</div><div class="metric-lbl">Margen Bruto</div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-header" style="margin-bottom:8px"><span class="card-title">Cumplimiento de Metas</span></div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Meta de Ventas</span><span class="progress-val" style="color:var(--green)">97.3%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:97%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Margen Objetivo (40%)</span><span class="progress-val" style="color:var(--amber)">95.5%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-amber" style="width:95%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Eficiencia OEE</span><span class="progress-val" style="color:var(--blue)">98.2%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-blue" style="width:98%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header"><span class="progress-label">Control de Merma</span><span class="progress-val" style="color:var(--green)">100%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== OPTIMIZACION ============================== -->
+  <div class="content" id="page-optimizacion">
+    <div class="page-title">Optimización de Costos</div>
+    <div class="page-sub">Recomendaciones inteligentes para maximizar rentabilidad</div>
+
+    <div class="grid-3 mb16">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Ahorro Potencial Identificado</div>
+        <div class="kpi-value" style="color:var(--green)">$4.2M</div>
+        <div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>+0.8M vs mes ant.</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Iniciativas Activas</div>
+        <div class="kpi-value" style="color:var(--amber)">7</div>
+        <div class="kpi-change neutral">3 en implementación</div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Ahorro Realizado (MTD)</div>
+        <div class="kpi-value" style="color:var(--blue)">$1.8M</div>
+        <div class="kpi-change up"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>43% del potencial</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="card-title" style="margin-bottom:12px;font-family:'Bebas Neue',sans-serif;font-size:16px">Oportunidades de Optimización</div>
+
+        <div class="opt-card">
+          <div class="opt-priority" style="color:var(--fire)">🔥 ALTA PRIORIDAD</div>
+          <div class="opt-title">Reducir merma en Línea 3 (Pollo)</div>
+          <div class="opt-desc">La línea 3 presenta 4.8% de merma vs máximo del 3%. Ajustar temperatura de fritura y tiempos de cocción podría reducir desperdicio.</div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:10px;color:var(--gray);margin-bottom:2px">Ahorro estimado/mes</div><div class="opt-saving">$680,000</div></div>
+            <button class="btn btn-success btn-sm" onclick="toast('✅ Iniciativa de optimización creada')">Implementar</button>
+          </div>
+        </div>
+
+        <div class="opt-card">
+          <div class="opt-priority" style="color:var(--fire)">🔥 ALTA PRIORIDAD</div>
+          <div class="opt-title">Renegociación con proveedor de carne</div>
+          <div class="opt-desc">El precio de carne de res ha subido 12% en 3 meses. Se recomienda cotizar con 2 proveedores alternativos o acordar contrato a precio fijo.</div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:10px;color:var(--gray);margin-bottom:2px">Ahorro estimado/mes</div><div class="opt-saving">$1,200,000</div></div>
+            <button class="btn btn-success btn-sm" onclick="toast('📋 Proceso de cotización iniciado')">Cotizar</button>
+          </div>
+        </div>
+
+        <div class="opt-card">
+          <div class="opt-priority" style="color:var(--amber)">⚠ MEDIA PRIORIDAD</div>
+          <div class="opt-title">Optimizar turno nocturno</div>
+          <div class="opt-desc">El costo por unidad en turno nocturno es 23% mayor al diurno con similar volumen. Evaluar redistribución de personal y cargas de trabajo.</div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:10px;color:var(--gray);margin-bottom:2px">Ahorro estimado/mes</div><div class="opt-saving">$420,000</div></div>
+            <button class="btn btn-secondary btn-sm">Analizar</button>
+          </div>
+        </div>
+
+        <div class="opt-card">
+          <div class="opt-priority" style="color:var(--blue)">💡 OPORTUNIDAD</div>
+          <div class="opt-title">Compra por volumen — papa criolla</div>
+          <div class="opt-desc">Negociar compra mensual de 2 toneladas con AgroColombia podría generar un descuento del 8-12% vs precio spot actual.</div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:10px;color:var(--gray);margin-bottom:2px">Ahorro estimado/mes</div><div class="opt-saving">$280,000</div></div>
+            <button class="btn btn-secondary btn-sm">Evaluar</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card mb16">
+          <div class="card-header"><span class="card-title">Score de Eficiencia por Área</span></div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 1 — Burgers</span><span class="progress-val" style="color:var(--green)">A+  92/100</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-green" style="width:92%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 4 — Bebidas</span><span class="progress-val" style="color:var(--green)">A   88/100</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-green" style="width:88%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 2 — Papas</span><span class="progress-val" style="color:var(--amber)">B+  78/100</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-amber" style="width:78%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-header"><span class="progress-label">Línea 3 — Pollo</span><span class="progress-val" style="color:var(--fire)">C   65/100</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-fire" style="width:65%"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Ahorro Acumulado 2026</span></div>
+          <svg width="100%" height="120" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="greenGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22C55E" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="20" x2="400" y2="20" stroke="#2E2E2E" stroke-width="1"/>
+            <line x1="0" y1="60" x2="400" y2="60" stroke="#2E2E2E" stroke-width="1"/>
+            <line x1="0" y1="90" x2="400" y2="90" stroke="#2E2E2E" stroke-width="1"/>
+            <path d="M30,100 L95,90 L160,80 L225,65 L290,50 L355,40 L355,100 L30,100Z" fill="url(#greenGrad)"/>
+            <polyline points="30,100 95,90 160,80 225,65 290,50 355,40" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="30" cy="100" r="3.5" fill="#22C55E"/>
+            <circle cx="95" cy="90" r="3.5" fill="#22C55E"/>
+            <circle cx="160" cy="80" r="3.5" fill="#22C55E"/>
+            <circle cx="225" cy="65" r="3.5" fill="#22C55E"/>
+            <circle cx="290" cy="50" r="3.5" fill="#22C55E"/>
+            <circle cx="355" cy="40" r="4.5" fill="#22C55E" stroke="#1A1A1A" stroke-width="2"/>
+            <text x="30" y="115" fill="#6B6B6B" font-size="9" text-anchor="middle">Ene</text>
+            <text x="95" y="115" fill="#6B6B6B" font-size="9" text-anchor="middle">Feb</text>
+            <text x="160" y="115" fill="#6B6B6B" font-size="9" text-anchor="middle">Mar</text>
+            <text x="225" y="115" fill="#6B6B6B" font-size="9" text-anchor="middle">Abr</text>
+            <text x="290" y="115" fill="#6B6B6B" font-size="9" text-anchor="middle">May</text>
+            <text x="355" y="115" fill="#22C55E" font-size="9" text-anchor="middle">Jun*</text>
+            <!-- Values -->
+            <text x="30" y="95" fill="#22C55E" font-size="8" text-anchor="middle">$0.2M</text>
+            <text x="355" y="35" fill="#22C55E" font-size="8" text-anchor="middle">$1.8M</text>
+          </svg>
+          <div style="font-size:11px;color:var(--gray);margin-top:4px">*Jun incluye proyección de ahorros implementados</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- MODALS -->
+<!-- NOTIFICATION MODAL -->
+<div class="modal-overlay" id="modal-notification">
+  <div class="modal">
+    <div class="modal-close" onclick="closeModal('modal-notification')">✕</div>
+    <div class="modal-title">Centro de Alertas</div>
+    <div class="modal-sub">3 alertas activas requieren atención</div>
+
+    <div class="alert alert-danger">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <div><strong>Lechuga Iceberg crítica</strong><br><span style="font-size:12px">12kg restantes — mínimo 30kg. Contactar AgroFrescas.</span></div>
+    </div>
+    <div class="alert alert-warning">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <div><strong>Línea 3 bajo rendimiento</strong><br><span style="font-size:12px">65% eficiencia vs meta 85%. Revisar parámetros.</span></div>
+    </div>
+    <div class="alert alert-warning">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <div><strong>Empacadora #2 — Mantenimiento</strong><br><span style="font-size:12px">Programado para mañana 6am. Asignar técnico.</span></div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="closeModal('modal-notification')">
+      Marcar todas como revisadas
+    </button>
+  </div>
+</div>
+
+<!-- NEW ORDER MODAL -->
+<div class="modal-overlay" id="modal-quick-order">
+  <div class="modal" style="width:560px">
+    <div class="modal-close" onclick="closeModal('modal-quick-order')">✕</div>
+    <div class="modal-title">Nuevo Pedido de Producción</div>
+    <div class="modal-sub">Ingrese los datos del pedido para crear la orden</div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Producto</label>
+        <select class="form-select" id="order-product" onchange="updateCostCalc()">
+          <option value="5800">Mega Burger Combo — $5,800/und</option>
+          <option value="5100">Pollo Crispy — $5,100/und</option>
+          <option value="1700">Papas XL — $1,700/prc</option>
+          <option value="11900">Combo Familiar — $11,900/pkg</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cantidad</label>
+        <input class="form-input" id="order-qty" type="number" value="50" min="1" onchange="updateCostCalc()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Línea de Producción</label>
+        <select class="form-select">
+          <option>Línea 1 — Burgers</option>
+          <option>Línea 2 — Papas</option>
+          <option>Línea 3 — Pollo</option>
+          <option>Línea 4 — Bebidas</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Prioridad</label>
+        <select class="form-select">
+          <option>Normal</option>
+          <option>Alta</option>
+          <option>Urgente</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="background:var(--smoke);border:1px solid var(--soot);border-radius:8px;padding:14px;margin-bottom:14px">
+      <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Estimación de Costos</div>
+      <div class="cost-row" style="padding:4px 0">
+        <span class="cost-name">Materia Prima (39.6%)</span>
+        <span class="cost-amount" style="color:var(--fire);font-size:13px" id="calc-mp">$114,840</span>
+      </div>
+      <div class="cost-row" style="padding:4px 0">
+        <span class="cost-name">Mano de Obra (23.8%)</span>
+        <span class="cost-amount" style="color:var(--blue);font-size:13px" id="calc-mo">$69,020</span>
+      </div>
+      <div class="cost-row" style="padding:4px 0">
+        <span class="cost-name">CIF (14.9%)</span>
+        <span class="cost-amount" style="color:var(--purple);font-size:13px" id="calc-cif">$43,210</span>
+      </div>
+      <div style="border-top:1px solid var(--soot);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:700;font-size:13px">Costo Total Estimado</span>
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--white)" id="calc-total">$290,000</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="createOrder()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        Crear Pedido
+      </button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-quick-order')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF6B00"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+  <span id="toast-msg">Acción completada</span>
+</div>
+
+<script>
+// CLOCK
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// PAGE NAVIGATION
+const pageConfig = {
+  'dashboard':         { title: 'Dashboard', breadcrumb: 'FlameCore / Resumen Ejecutivo' },
+  'pedidos':           { title: 'Pedidos', breadcrumb: 'FlameCore / Operaciones / Pedidos' },
+  'control-pedidos':   { title: 'Control de Pedidos', breadcrumb: 'FlameCore / Operaciones / Seguimiento' },
+  'produccion':        { title: 'Producción', breadcrumb: 'FlameCore / Producción / Órdenes' },
+  'control-produccion':{ title: 'Control Producción', breadcrumb: 'FlameCore / Producción / Control OEE' },
+  'costos':            { title: 'Análisis de Costos', breadcrumb: 'FlameCore / Finanzas / Costos' },
+  'mano-obra':         { title: 'Mano de Obra', breadcrumb: 'FlameCore / Finanzas / Nómina' },
+  'inventario':        { title: 'Inventario / MP', breadcrumb: 'FlameCore / Logística / Stock' },
+  'reportes':          { title: 'Reportes', breadcrumb: 'FlameCore / Análisis / Informes' },
+  'optimizacion':      { title: 'Optimización', breadcrumb: 'FlameCore / Análisis / Oportunidades' },
+};
+
+function showPage(id) {
+  // Hide all pages
+  document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+  // Deactivate all nav items
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+  // Show target page
+  const page = document.getElementById('page-' + id);
+  if (page) page.classList.add('active');
+
+  // Activate nav item
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item => {
+    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(id)) {
+      item.classList.add('active');
+    }
+  });
+
+  // Update topbar
+  const cfg = pageConfig[id] || { title: id, breadcrumb: 'FlameCore / ' + id };
+  document.getElementById('topbar-title').textContent = cfg.title;
+  document.getElementById('topbar-breadcrumb').textContent = cfg.breadcrumb;
+}
+
+// MODALS
+function showModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// TOAST
+let toastTimer;
+function toast(msg) {
+  clearTimeout(toastTimer);
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('show');
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// QTY STEPPER
+function changeQty(delta) {
+  const input = document.getElementById('qty-val');
+  const val = parseInt(input.value) + delta;
+  input.value = Math.max(1, val);
+}
+
+// COST CALCULATOR IN MODAL
+function updateCostCalc() {
+  const unitCost = parseInt(document.getElementById('order-product').value) || 5800;
+  const qty = parseInt(document.getElementById('order-qty').value) || 50;
+  const total = unitCost * qty;
+  const mp = Math.round(total * 0.396);
+  const mo = Math.round(total * 0.238);
+  const cif = Math.round(total * 0.149);
+
+  const fmt = n => '$' + n.toLocaleString('es-CO');
+  document.getElementById('calc-mp').textContent = fmt(mp);
+  document.getElementById('calc-mo').textContent = fmt(mo);
+  document.getElementById('calc-cif').textContent = fmt(cif);
+  document.getElementById('calc-total').textContent = fmt(mp + mo + cif);
+}
+
+function createOrder() {
+  closeModal('modal-quick-order');
+  toast('✅ Pedido #PD-2853 creado y asignado a producción');
+}
+
+// TABS functionality
+document.querySelectorAll('.tabs').forEach(tabGroup => {
+  tabGroup.querySelectorAll('.tab').forEach((tab, i) => {
+    tab.addEventListener('click', function() {
+      tabGroup.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+});
+
+// Initialize cost calc
+updateCostCalc();
+</script>
+</body>
+</html>
